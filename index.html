@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Giải Rubik 3x3 từ ảnh chụp</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#2f6fed;--bad:#c62828;--ok:#2e7d32}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1e1e21;--ink:#f2f2f4;--mute:#9a9aa2;--line:#33333a;--acc:#6a9bff;--bad:#ff6b6b;--ok:#66bb6a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:760px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--mute);margin:0 0 14px}
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--mute);padding:9px 4px;border-radius:10px;font-weight:600;font-size:14px}
+.steps button.on{border-color:var(--acc);color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 8px}
+.hint{color:var(--mute);font-size:13.5px}
+button{font:inherit;cursor:pointer}
+.btn{border:0;background:var(--acc);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* face picker */
+.faces{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.facebtn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 2px;text-align:center;font-size:12px;color:var(--ink)}
+.facebtn.cur{border-color:var(--acc);box-shadow:0 0 0 2px rgba(47,111,237,.35)}
+.facebtn .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;width:36px;margin:3px auto 2px}
+.facebtn .mini i{display:block;height:0;padding-bottom:100%;border-radius:2px;background:#888}
+.instr{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:10px;padding:10px;margin-bottom:10px}
+.instr svg{flex:none}
+#shotWrap{position:relative;overflow:hidden;border-radius:10px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;max-width:420px;margin:0 auto}
+#shot{width:100%;height:auto;display:block;border-radius:10px;background:#000}
+#grid{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px #000,0 0 0 9999px rgba(0,0,0,.35);display:grid;grid-template-columns:repeat(3,1fr);cursor:move;touch-action:none}
+#grid div{border:1px solid rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center}
+#grid div span{display:block;width:34%;height:0;padding-bottom:34%;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000}
+.preview{display:grid;grid-template-columns:repeat(3,28px);gap:3px}
+.preview i{height:28px;border-radius:4px}
+/* net */
+.net{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:440px;margin:6px auto}
+.netface{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#111;padding:3px;border-radius:6px}
+.netface i{display:block;height:0;padding-bottom:100%;border-radius:3px;cursor:pointer;position:relative}
+.netface i.center{cursor:default}
+.netface i.center::after{content:attr(data-l);position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;font:700 11px system-ui;color:rgba(0,0,0,.55);font-style:normal}
+.netface i.unk{background:repeating-linear-gradient(45deg,#555 0 4px,#444 4px 8px)!important}
+.palette{display:flex;gap:8px;justify-content:center;margin:10px 0 4px}
+.palette button{width:38px;height:38px;border-radius:9px;border:2px solid var(--line)}
+.palette button.on{outline:3px solid var(--acc);outline-offset:2px}
+.err{color:var(--bad);font-weight:600;margin-top:8px}
+.ok{color:var(--ok);font-weight:600;margin-top:8px}
+/* solve */
+#view{width:100%;height:auto;max-width:440px;display:block;margin:0 auto;touch-action:none;cursor:grab}
+.movebig{text-align:center;margin:6px 0}
+.movebig>b{font-size:36px;letter-spacing:1px}
+.movebig div{color:var(--mute);min-height:2.9em}
+.ctrl{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.ctrl .btn{min-width:62px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:10px}
+.chips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;padding:3px 8px;font:600 14px ui-monospace,Menlo,monospace}
+.chips button.done{opacity:.45}
+.chips button.cur{background:var(--acc);border-color:var(--acc);color:#fff;opacity:1}
+.hold{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.3);vertical-align:-3px}
+.hidden{display:none!important}
+.btn{min-height:44px}
+.btn.alt{background:transparent;color:var(--acc);border:1.5px solid var(--acc)}
+#busy{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9}
+#busy div{background:var(--card);padding:18px 22px;border-radius:12px;font-weight:600}
+input[type=range]{width:100%}
+</style>
+</head>
+<body>
+<main>
+<h1>Giải Rubik 3x3 từ ảnh chụp</h1>
+<p class="sub">Chụp 6 mặt → kiểm tra màu → xem lời giải từng bước trên khối 3D.</p>
+
+<div class="steps">
+  <button data-s="scan" class="on">1. Chụp</button>
+  <button data-s="check">2. Kiểm tra</button>
+  <button data-s="solve">3. Giải</button>
+</div>
+
+<!-- ===== 1. SCAN ===== -->
+<section id="s-scan">
+  <div class="card">
+    <h2>Chụp từng mặt</h2>
+    <div class="faces" id="faceBtns"></div>
+    <div class="instr"><svg id="instrPic" width="64" height="64" viewBox="0 0 64 64"></svg><div id="instrText"></div></div>
+    <div class="row">
+      <label class="btn" style="display:inline-block">📷 Chụp mặt <span id="curName"></span>
+        <input id="file" type="file" accept="image/*" capture="environment" hidden>
+      </label>
+      <label class="btn alt" style="display:inline-block">🖼 Chọn từ thư viện
+        <input id="fileLib" type="file" accept="image/*" hidden>
+      </label>
+    </div>
+    <div id="adjust" class="hidden" style="margin-top:12px">
+      <p class="hint" style="margin:0 0 8px">Kéo khung lưới cho khớp với 9 ô của mặt Rubik, chỉnh cỡ bằng thanh trượt.</p>
+      <div id="shotWrap"><canvas id="shot"></canvas><div id="grid"></div></div>
+      <input id="gsize" type="range" min="15" max="100" value="60" aria-label="Cỡ khung lưới">
+      <div class="row" style="justify-content:space-between">
+        <div class="preview" id="prev"></div>
+        <button class="btn" id="useShot">Dùng ảnh này ✓</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <p class="hint" style="margin:0 0 8px">Không có ảnh? Bạn có thể tô màu thủ công ở bước 2, hoặc thử với một khối xáo trộn ngẫu nhiên.</p>
+    <div class="row"><button class="btn ghost" id="demo">🎲 Thử khối ngẫu nhiên</button><button class="btn ghost" id="toCheck">Sang bước 2 →</button></div>
+  </div>
+</section>
+
+<!-- ===== 2. CHECK ===== -->
+<section id="s-check" class="hidden">
+  <div class="card">
+    <h2>Kiểm tra & sửa màu</h2>
+    <p class="hint" style="margin:0">Chọn một màu bên dưới rồi chạm vào ô cần sửa. Ô giữa của mỗi mặt là cố định.</p>
+    <div class="palette" id="palette"></div>
+    <div class="net" id="net"></div>
+    <div id="checkMsg"></div>
+    <div class="row" style="margin-top:10px;justify-content:center">
+      <button class="btn ghost" id="reset">Xoá hết</button>
+      <button class="btn" id="solveBtn">Giải khối này →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 3. SOLVE ===== -->
+<section id="s-solve" class="hidden">
+  <div class="card">
+    <div class="hold" id="hold"></div>
+    <canvas id="view"></canvas>
+    <p class="hint" style="text-align:center;margin:2px 0">Kéo để xoay góc nhìn · <button class="btn ghost" style="padding:3px 10px" id="flipView">Xem mặt sau</button></p>
+    <p id="hiddenHint" class="hint hidden" style="text-align:center;margin:4px 0">Mặt cần xoay đang bị khuất. <button class="btn ghost" style="padding:3px 10px" id="showFace">Xoay để xem mặt này</button></p>
+    <div class="movebig"><b id="mv">—</b><div id="mvText"></div></div>
+    <div class="ctrl">
+      <button class="btn ghost" id="first" aria-label="Về đầu">⏮</button>
+      <button class="btn" id="prev1">◀ Lùi</button>
+      <button class="btn ghost" id="play" aria-label="Tự chạy">▶</button>
+      <button class="btn" id="next1">Tới ▶</button>
+      <button class="btn ghost" id="last" aria-label="Về cuối">⏭</button>
+    </div>
+    <div style="text-align:center" class="hint" id="counter"></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="card hint">
+    <b>Cách đọc ký hiệu:</b> U = Trên, D = Dưới, F = Trước, B = Sau, L = Trái, R = Phải.
+    Chữ cái đơn = xoay mặt đó 90° <b>theo chiều kim đồng hồ</b> khi nhìn thẳng vào mặt đó;
+    có dấu ' = ngược chiều kim đồng hồ; có số 2 = xoay 180°. Luôn giữ nguyên hướng cầm khối như dòng trên cùng.
+  </div>
+</section>
+</main>
+<div id="busy" class="hidden"><div>Đang tính lời giải…</div></div>
+
+<script>
+// ===== Cube core: facelet model + Kociemba two-phase solver (no DOM) =====
+// Facelet order: U1..U9 R1..R9 F1..F9 D1..D9 L1..L9 B1..B9 ; colors are face indices U0 R1 F2 D3 L4 B5
+const FACES = 'URFDLB';
+const MOVE_NAMES = [];
+for (const f of FACES) MOVE_NAMES.push(f, f + '2', f + "'");
+
+// --- sticker geometry: x→R, y→U, z→F ---
+const STICKERS = [];
+(function () {
+  const g = [
+    (r, c) => ({ p: [c - 1, 1, r - 1], n: [0, 1, 0] }),
+    (r, c) => ({ p: [1, 1 - r, 1 - c], n: [1, 0, 0] }),
+    (r, c) => ({ p: [c - 1, 1 - r, 1], n: [0, 0, 1] }),
+    (r, c) => ({ p: [c - 1, -1, 1 - r], n: [0, -1, 0] }),
+    (r, c) => ({ p: [-1, 1 - r, c - 1], n: [-1, 0, 0] }),
+    (r, c) => ({ p: [1 - c, 1 - r, -1], n: [0, 0, -1] }),
+  ];
+  for (let k = 0; k < 6; k++) for (let i = 0; i < 9; i++) STICKERS.push(g[k]((i / 3) | 0, i % 3));
+})();
+const skey = (p, n) => p.join() + '|' + n.join();
+const STICKER_INDEX = new Map(STICKERS.map((s, i) => [skey(s.p, s.n), i]));
+const MOVE_AXIS = [[1, 1], [0, 1], [2, 1], [1, -1], [0, -1], [2, -1]]; // [axis, layer] per face
+
+function rot90(v, axis, q) {
+  q = ((q % 4) + 4) % 4; let [x, y, z] = v;
+  for (let i = 0; i < q; i++) {
+    if (axis === 0) [y, z] = [-z, y];
+    else if (axis === 1) [x, z] = [z, -x];
+    else [x, y] = [-y, x];
+  }
+  return [x, y, z];
+}
+// quarter turns (right-handed about axis) for a move; clockwise seen from the face
+const moveQuarter = m => -MOVE_AXIS[(m / 3) | 0][1] * (m % 3 + 1);
+function applyMove(st, m) {
+  const [axis, layer] = MOVE_AXIS[(m / 3) | 0], q = moveQuarter(m), out = st.slice();
+  STICKERS.forEach((s, i) => {
+    if (s.p[axis] !== layer) return;
+    out[STICKER_INDEX.get(skey(rot90(s.p, axis, q), rot90(s.n, axis, q)))] = st[i];
+  });
+  return out;
+}
+const inverseMove = m => 3 * ((m / 3) | 0) + (2 - m % 3);
+const SOLVED_FACELETS = Array.from({ length: 54 }, (_, i) => (i / 9) | 0);
+
+// --- cubie level ---
+const CF = [[8, 9, 20], [6, 18, 38], [0, 36, 47], [2, 45, 11], [29, 26, 15], [27, 44, 24], [33, 53, 42], [35, 17, 51]];
+const CC = [[0, 1, 2], [0, 2, 4], [0, 4, 5], [0, 5, 1], [3, 2, 1], [3, 4, 2], [3, 5, 4], [3, 1, 5]];
+const EF = [[5, 10], [7, 19], [3, 37], [1, 46], [32, 16], [28, 25], [30, 43], [34, 52], [23, 12], [21, 41], [50, 39], [48, 14]];
+const EC = [[0, 1], [0, 2], [0, 4], [0, 5], [3, 1], [3, 2], [3, 4], [3, 5], [2, 1], [2, 4], [5, 4], [5, 1]];
+const Z8 = [0, 0, 0, 0, 0, 0, 0, 0], Z12 = Z8.concat([0, 0, 0, 0]);
+const BASIC = [
+  { cp: [3, 0, 1, 2, 4, 5, 6, 7], co: Z8, ep: [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11], eo: Z12 },
+  { cp: [4, 1, 2, 0, 7, 5, 6, 3], co: [2, 0, 0, 1, 1, 0, 0, 2], ep: [8, 1, 2, 3, 11, 5, 6, 7, 4, 9, 10, 0], eo: Z12 },
+  { cp: [1, 5, 2, 3, 0, 4, 6, 7], co: [1, 2, 0, 0, 2, 1, 0, 0], ep: [0, 9, 2, 3, 4, 8, 6, 7, 1, 5, 10, 11], eo: [0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0] },
+  { cp: [0, 1, 2, 3, 5, 6, 7, 4], co: Z8, ep: [0, 1, 2, 3, 5, 6, 7, 4, 8, 9, 10, 11], eo: Z12 },
+  { cp: [0, 2, 6, 3, 4, 1, 5, 7], co: [0, 1, 2, 0, 0, 2, 1, 0], ep: [0, 1, 10, 3, 4, 5, 9, 7, 8, 2, 6, 11], eo: Z12 },
+  { cp: [0, 1, 3, 7, 4, 5, 2, 6], co: [0, 0, 1, 2, 0, 0, 2, 1], ep: [0, 1, 2, 11, 4, 5, 6, 10, 8, 9, 3, 7], eo: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1] },
+];
+const mul = (a, b) => ({
+  cp: b.cp.map(x => a.cp[x]), co: b.cp.map((x, i) => (a.co[x] + b.co[i]) % 3),
+  ep: b.ep.map(x => a.ep[x]), eo: b.ep.map((x, i) => (a.eo[x] + b.eo[i]) % 2),
+});
+const SOLVED = { cp: [0, 1, 2, 3, 4, 5, 6, 7], co: Z8, ep: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], eo: Z12 };
+const MOVES = [];
+for (let f = 0; f < 6; f++) { let c = BASIC[f]; for (let p = 0; p < 3; p++) { MOVES.push(c); c = mul(c, BASIC[f]); } }
+
+const parity = a => { let s = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) if (a[j] < a[i]) s++; return s % 2; };
+
+// Throws a Vietnamese message when the colors cannot form a real cube.
+function toCubie(f) {
+  const cnt = [0, 0, 0, 0, 0, 0];
+  f.forEach(c => { if (c >= 0) cnt[c]++; });
+  if (f.some(c => c < 0)) throw 'Còn ô chưa có màu.';
+  for (let k = 0; k < 6; k++) if (cnt[k] !== 9) throw `Màu của mặt ${FACES[k]} đang có ${cnt[k]} ô (cần đúng 9).`;
+  const cp = [], co = [], ep = [], eo = [];
+  for (let i = 0; i < 8; i++) {
+    let ori = 0;
+    while (ori < 3 && f[CF[i][ori]] !== 0 && f[CF[i][ori]] !== 3) ori++;
+    const j = ori === 3 ? -1 : CC.findIndex(c => c[0] === f[CF[i][ori]] && c[1] === f[CF[i][(ori + 1) % 3]] && c[2] === f[CF[i][(ori + 2) % 3]]);
+    if (j < 0) throw 'Có một viên góc mang tổ hợp màu không tồn tại — có ô bị nhận sai màu.';
+    cp[i] = j; co[i] = ori;
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = f[EF[i][0]], b = f[EF[i][1]];
+    let j = EC.findIndex(c => c[0] === a && c[1] === b);
+    if (j >= 0) { ep[i] = j; eo[i] = 0; continue; }
+    j = EC.findIndex(c => c[0] === b && c[1] === a);
+    if (j < 0) throw 'Có một viên cạnh mang tổ hợp màu không tồn tại — có ô bị nhận sai màu.';
+    ep[i] = j; eo[i] = 1;
+  }
+  if (new Set(cp).size !== 8) throw 'Có viên góc bị lặp — kiểm tra lại màu các góc.';
+  if (new Set(ep).size !== 12) throw 'Có viên cạnh bị lặp — kiểm tra lại màu các cạnh.';
+  if (co.reduce((s, x) => s + x, 0) % 3) throw 'Một viên góc bị xoay sai hướng (nhận sai màu, hoặc khối từng bị tháo lắp).';
+  if (eo.reduce((s, x) => s + x, 0) % 2) throw 'Một viên cạnh bị lật ngược (nhận sai màu, hoặc khối từng bị tháo lắp).';
+  if (parity(cp) !== parity(ep)) throw 'Hai viên bị đổi chỗ cho nhau — trạng thái này không giải được (kiểm tra lại màu).';
+  return { cp, co, ep, eo };
+}
+
+// --- coordinates ---
+const twistC = c => { let t = 0; for (let i = 0; i < 7; i++) t = t * 3 + c.co[i]; return t; };
+const flipC = c => { let t = 0; for (let i = 0; i < 11; i++) t = t * 2 + c.eo[i]; return t; };
+const Cnk = (n, k) => { if (k > n || k < 0) return 0; let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return Math.round(r); };
+const sliceC = c => { let a = 0, x = 0; for (let j = 11; j >= 0; j--) if (c.ep[j] >= 8) { a += Cnk(11 - j, x + 1); x++; } return a; };
+const permRank = a => { let r = 0; for (let i = 0; i < a.length; i++) { let s = 0; for (let j = i + 1; j < a.length; j++) if (a[j] < a[i]) s++; r = r * (a.length - i) + s; } return r; };
+const cpermC = c => permRank(c.cp), udC = c => permRank(c.ep.slice(0, 8)), spC = c => permRank(c.ep.slice(8));
+
+const P2MOVES = [0, 1, 2, 4, 7, 9, 10, 11, 13, 16];
+const IS_P2 = new Set(P2MOVES);
+
+// Move table by BFS: valid because each coordinate's change depends only on itself.
+function buildMoveTable(size, coord, moveIdx) {
+  const nm = moveIdx.length, T = new Int32Array(size * nm), seen = new Uint8Array(size);
+  let q = [SOLVED]; seen[coord(SOLVED)] = 1;
+  while (q.length) {
+    const nq = [];
+    for (const c of q) {
+      const ci = coord(c);
+      for (let k = 0; k < nm; k++) {
+        const d = mul(c, MOVES[moveIdx[k]]), di = coord(d);
+        T[ci * nm + k] = di;
+        if (!seen[di]) { seen[di] = 1; nq.push(d); }
+      }
+    }
+    q = nq;
+  }
+  return T;
+}
+function buildPrune(n1, n2, T1, T2, nm) {
+  const N = n1 * n2, P = new Int8Array(N).fill(-1);
+  P[0] = 0; let done = 1, d = 0;
+  while (done < N) {
+    let added = 0;
+    for (let i = 0; i < N; i++) if (P[i] === d) {
+      const a = (i / n2) | 0, b = i % n2;
+      for (let k = 0; k < nm; k++) { const j = T1[a * nm + k] * n2 + T2[b * nm + k]; if (P[j] < 0) { P[j] = d + 1; done++; added++; } }
+    }
+    if (!added) break;
+    d++;
+  }
+  return P;
+}
+
+let TB = null;
+function initSolver() {
+  if (TB) return;
+  const all = [...Array(18).keys()];
+  const MT = buildMoveTable(2187, twistC, all), MF = buildMoveTable(2048, flipC, all), MS = buildMoveTable(495, sliceC, all);
+  const MC = buildMoveTable(40320, cpermC, P2MOVES), MU = buildMoveTable(40320, udC, P2MOVES), MP = buildMoveTable(24, spC, P2MOVES);
+  TB = {
+    MT, MF, MS, MC, MU, MP,
+    PT: buildPrune(2187, 495, MT, MS, 18), PF: buildPrune(2048, 495, MF, MS, 18),
+    PC: buildPrune(40320, 24, MC, MP, 10), PU: buildPrune(40320, 24, MU, MP, 10),
+  };
+}
+
+// Returns an array of move indices (0..17). Throws a message if the state is invalid.
+function solveCube(facelets, timeLimitMs = 1500) {
+  const cube = toCubie(facelets);
+  initSolver();
+  const { MT, MF, MS, MC, MU, MP, PT, PF, PC, PU } = TB;
+  const t0 = Date.now(); let best = null, limit = 31, abort = false, nodes = 0;
+  const path = [], p2 = [];
+
+  function phase2(cp, ud, sp, depth, lf) {
+    if (Math.max(PC[cp * 24 + sp], PU[ud * 24 + sp]) > depth) return false;
+    if (depth === 0) return true;
+    for (let k = 0; k < 10; k++) {
+      const m = P2MOVES[k], f = (m / 3) | 0;
+      if (f === lf || f + 3 === lf) continue;
+      p2.push(m);
+      if (phase2(MC[cp * 10 + k], MU[ud * 10 + k], MP[sp * 10 + k], depth - 1, f)) return true;
+      p2.pop();
+    }
+    return false;
+  }
+  function tryPhase2() {
+    let c = cube; for (const m of path) c = mul(c, MOVES[m]);
+    const cp = cpermC(c), ud = udC(c), sp = spC(c);
+    const lf = path.length ? (path[path.length - 1] / 3) | 0 : -1;
+    const maxD = Math.min(limit - 1 - path.length, 18);
+    for (let d = 0; d <= maxD; d++) {
+      p2.length = 0;
+      if (phase2(cp, ud, sp, d, lf)) { best = path.concat(p2); limit = best.length; return; }
+    }
+  }
+  function phase1(tw, fl, sl, depth, lf) {
+    if (abort) return;
+    if ((++nodes & 1023) === 0 && best && Date.now() - t0 > timeLimitMs) { abort = true; return; }
+    if (Math.max(PT[tw * 495 + sl], PF[fl * 495 + sl]) > depth) return;
+    if (depth === 0) {
+      if (!path.length || !IS_P2.has(path[path.length - 1])) tryPhase2();
+      return;
+    }
+    for (let m = 0; m < 18; m++) {
+      const f = (m / 3) | 0;
+      if (f === lf || f + 3 === lf) continue;
+      path.push(m);
+      phase1(MT[tw * 18 + m], MF[fl * 18 + m], MS[sl * 18 + m], depth - 1, f);
+      path.pop();
+      if (abort) return;
+    }
+  }
+  const tw = twistC(cube), fl = flipC(cube), sl = sliceC(cube);
+  for (let d = 0; d < limit && d <= 20 && !abort; d++) {
+    phase1(tw, fl, sl, d, -1);
+    if (best && best.length <= 20) break; // good enough
+  }
+  if (!best) throw 'Không tìm được lời giải.';
+  return best;
+}
+
+if (false && typeof module !== 'undefined') module.exports = { applyMove, solveCube, toCubie, SOLVED_FACELETS, MOVES, mul, SOLVED, CF, CC, EF, EC, MOVE_NAMES, inverseMove, initSolver };
+
+</script>
+<script>
+// ===== App =====
+const $ = s => document.querySelector(s);
+const STD = [ // standard cube colors (display)
+  { n: 'trắng', rgb: [245, 245, 245] }, { n: 'đỏ', rgb: [200, 30, 45] }, { n: 'xanh lá', rgb: [0, 158, 96] },
+  { n: 'vàng', rgb: [255, 213, 0] }, { n: 'cam', rgb: [255, 110, 10] }, { n: 'xanh dương', rgb: [0, 81, 186] }];
+const FACE_VI = ['Trên (U)', 'Phải (R)', 'Trước (F)', 'Dưới (D)', 'Trái (L)', 'Sau (B)'];
+const FACE_SHORT = ['Trên', 'Phải', 'Trước', 'Dưới', 'Trái', 'Sau'];
+const SCAN_ORDER = [2, 1, 5, 4, 0, 3]; // F R B L U D
+const INSTR = {
+  2: 'Chọn một mặt làm <b>mặt Trước</b>, hướng nó vào camera. Mặt <b>Trên</b> nằm ở cạnh trên của ảnh.',
+  1: 'Xoay <b>cả khối</b> sang trái ¼ vòng (mặt Phải ra trước). Mặt Trên vẫn ở phía trên.',
+  5: 'Tiếp tục xoay cả khối sang trái ¼ vòng (mặt Sau ra trước). Mặt Trên vẫn ở phía trên.',
+  4: 'Tiếp tục xoay sang trái ¼ vòng (mặt Trái ra trước). Mặt Trên vẫn ở phía trên.',
+  0: 'Quay về mặt Trước, rồi lật khối để <b>mặt Trên</b> hướng vào camera. Mặt Trước nằm ở <b>cạnh dưới</b> của ảnh.',
+  3: 'Từ vị trí ban đầu, lật khối để <b>mặt Dưới</b> hướng vào camera. Mặt Trước nằm ở <b>cạnh trên</b> của ảnh.',
+};
+// which neighbour sits at the top edge of each photo
+const TOP_OF = { 2: 0, 1: 0, 5: 0, 4: 0, 0: 5, 3: 2 };
+
+const S = {
+  samples: Array(6).fill(null),      // per face: 9 rgb
+  photos: Array(6).fill(null),       // per face: {url, grid}
+  colors: Array(54).fill(-1),        // face index per facelet
+  manual: Array(54).fill(false),
+  display: STD.map(s => s.rgb),      // display rgb per face index
+  cur: 2, brush: 0,
+  sol: [], states: [], k: 0,
+};
+for (let f = 0; f < 6; f++) S.colors[9 * f + 4] = f;
+let curStep = 'scan';
+const KEY = 'rubik-state-v2';
+function save() {
+  try { sessionStorage.setItem(KEY, JSON.stringify({ samples: S.samples, photos: S.photos, colors: S.colors, manual: S.manual, display: S.display, cur: S.cur, brush: S.brush, step: curStep })); } catch (e) {}
+}
+function restore() {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    if (!d || d.colors.length !== 54 || d.samples.length !== 6) return null;
+    ['samples', 'photos', 'colors', 'manual', 'display', 'cur', 'brush'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
+    return d.step;
+  } catch (e) { return null; }
+}
+const css = rgb => `rgb(${rgb[0]|0},${rgb[1]|0},${rgb[2]|0})`;
+
+// --- color science ---
+function lab([r, g, b]) {
+  const f = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const R = f(r), G = f(g), B = f(b);
+  const h = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  const X = h((R * .4124 + G * .3576 + B * .1805) / .95047), Y = h(R * .2126 + G * .7152 + B * .0722), Z = h((R * .0193 + G * .1192 + B * .9505) / 1.08883);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+}
+const dist = (a, b) => { const A = lab(a), B = lab(b); return .4 * (A[0] - B[0]) ** 2 + (A[1] - B[1]) ** 2 + (A[2] - B[2]) ** 2; };
+
+function perms(a) { if (a.length < 2) return [a]; return a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p])); }
+const ALL_PERMS = perms([0, 1, 2, 3, 4, 5]);
+
+// Assign stickers to faces by nearest center color; balanced (9 each) once all faces are scanned.
+function classify() {
+  const scanned = [0, 1, 2, 3, 4, 5].filter(f => S.samples[f]);
+  // display colors: best matching of scanned centers to standard palette
+  let best = null, bc = Infinity;
+  for (const p of ALL_PERMS) { let c = 0; for (const f of scanned) c += dist(S.samples[f][4], STD[p[f]].rgb); if (c < bc) { bc = c; best = p; } }
+  S.display = [0, 1, 2, 3, 4, 5].map(f => STD[best[f]].rgb);
+  const centers = scanned.map(f => [f, S.samples[f][4]]);
+  const items = [];
+  for (const f of scanned) for (let i = 0; i < 9; i++) if (i !== 4 && !S.manual[9 * f + i]) items.push(9 * f + i);
+  if (scanned.length < 6) {
+    for (const idx of items) {
+      const rgb = S.samples[(idx / 9) | 0][idx % 9];
+      S.colors[idx] = centers.reduce((b, c) => dist(rgb, c[1]) < dist(rgb, b[1]) ? c : b)[0];
+    }
+    return;
+  }
+  const cap = [8, 8, 8, 8, 8, 8];
+  S.manual.forEach((m, i) => { if (m && i % 9 !== 4) cap[S.colors[i]]--; });
+  const pairs = [];
+  for (const idx of items) { const rgb = S.samples[(idx / 9) | 0][idx % 9]; for (const [f, c] of centers) pairs.push([dist(rgb, c), idx, f]); }
+  pairs.sort((a, b) => a[0] - b[0]);
+  const done = new Set();
+  for (const [, idx, f] of pairs) if (!done.has(idx) && cap[f] > 0) { S.colors[idx] = f; cap[f]--; done.add(idx); }
+  for (const idx of items) if (!done.has(idx)) S.colors[idx] = -1; // only if manual edits over-filled a color
+}
+
+// --- step tabs ---
+function go(step) {
+  for (const s of ['scan', 'check', 'solve']) $('#s-' + s).classList.toggle('hidden', s !== step);
+  document.querySelectorAll('.steps button').forEach(b => b.classList.toggle('on', b.dataset.s === step));
+  curStep = step; save();
+  if (step === 'scan' && img) requestAnimationFrame(placeGrid);
+  if (step === 'check') renderNet();
+  if (step === 'solve' && !S.sol.length && !S.states.length) { go('check'); $('#checkMsg').innerHTML = '<div class="hint">Bấm “Giải khối này” để tính lời giải.</div>'; }
+  if (step === 'solve') drawView();
+  scrollTo(0, 0);
+}
+document.querySelectorAll('.steps button').forEach(b => b.onclick = () => go(b.dataset.s));
+
+// --- scan UI ---
+function renderFaceBtns() {
+  $('#faceBtns').innerHTML = SCAN_ORDER.map(f =>
+    `<button class="facebtn ${f === S.cur ? 'cur' : ''}" data-f="${f}"><div class="mini">${
+      Array.from({ length: 9 }, (_, i) => { const c = S.colors[9 * f + i]; return `<i style="background:${S.samples[f] || i === 4 ? (c >= 0 ? css(S.display[c]) : '#888') : '#888'}"></i>`; }).join('')
+    }</div>${FACE_SHORT[f]}${S.samples[f] ? ' ✓' : ''}</button>`).join('');
+  document.querySelectorAll('.facebtn').forEach(b => b.onclick = () => { if (+b.dataset.f === S.cur) return; S.cur = +b.dataset.f; save(); renderScan(); });
+}
+function renderScan() {
+  renderFaceBtns();
+  $('#curName').textContent = FACE_SHORT[S.cur];
+  showFacePhoto(S.cur);
+  $('#instrText').innerHTML = INSTR[S.cur];
+  // tiny diagram: square face with neighbour label on top edge
+  const t = TOP_OF[S.cur];
+  $('#instrPic').innerHTML = `<rect x="2" y="2" width="60" height="60" rx="8" fill="none" stroke="currentColor" opacity=".25"/>
+    <rect x="14" y="16" width="36" height="36" rx="4" fill="${css(S.display[S.cur])}" stroke="#222"/>
+    <text x="32" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#222">${FACES[S.cur]}</text>
+    <rect x="14" y="4" width="36" height="9" rx="2" fill="${css(S.display[t])}" stroke="#222"/>
+    <text x="32" y="12" text-anchor="middle" font-size="8" font-weight="700" fill="#222">${FACES[t]}</text>`;
+}
+
+let img = null, gx = .2, gy = .2, gs = .6; // grid in canvas pixels
+const MAXW = 720;
+function openImage(src, grid, revoke) {
+  const im = new Image();
+  im.onload = () => {
+    img = im; const cv = $('#shot'), W = Math.min(MAXW, im.naturalWidth), H = Math.round(W * im.naturalHeight / im.naturalWidth);
+    cv.width = W; cv.height = H; cv.getContext('2d').drawImage(im, 0, 0, W, H);
+    const m = Math.min(W, H);
+    if (grid) { gs = grid.s * m; gx = grid.x * W; gy = grid.y * H; } else { gs = .6 * m; gx = (W - gs) / 2; gy = (H - gs) / 2; }
+    $('#gsize').value = Math.max(15, Math.min(100, Math.round(gs / m * 100)));
+    $('#adjust').classList.remove('hidden'); placeGrid();
+    if (revoke) URL.revokeObjectURL(src);
+    if (!grid) setTimeout(() => $('#adjust').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  };
+  im.onerror = () => { img = null; $('#adjust').classList.add('hidden'); alert('Không mở được ảnh này, hãy thử ảnh khác.'); };
+  im.src = src;
+}
+// Show the saved photo of the selected face (so the picture never "disappears" when switching faces)
+function showFacePhoto(f) {
+  const p = S.photos[f];
+  if (!p) { img = null; $('#adjust').classList.add('hidden'); return; }
+  openImage(p.url, p.grid, false);
+}
+['#file', '#fileLib'].forEach(sel => $(sel).onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  openImage(URL.createObjectURL(file), null, true);
+  e.target.value = '';
+});
+function placeGrid() {
+  const cv = $('#shot'), g = $('#grid'); if (!cv.clientWidth) return; const k = cv.clientWidth / cv.width;
+  gx = Math.max(0, Math.min(cv.width - gs, gx)); gy = Math.max(0, Math.min(cv.height - gs, gy));
+  Object.assign(g.style, { left: gx * k + 'px', top: gy * k + 'px', width: gs * k + 'px', height: gs * k + 'px' });
+  if (!g.children.length) g.innerHTML = '<div><span></span></div>'.repeat(9);
+  const smp = sampleGrid();
+  $('#prev').innerHTML = smp.map(c => `<i style="background:${css(c)}"></i>`).join('');
+  [...g.querySelectorAll('span')].forEach((s, i) => s.style.background = css(smp[i]));
+}
+function sampleGrid() {
+  const ctx = $('#shot').getContext('2d'), cell = gs / 3, r = Math.max(1, cell * .18 | 0), out = [];
+  for (let i = 0; i < 9; i++) {
+    const cx = gx + (i % 3 + .5) * cell, cy = gy + ((i / 3 | 0) + .5) * cell;
+    const d = ctx.getImageData(cx - r | 0, cy - r | 0, 2 * r, 2 * r).data;
+    let R = 0, G = 0, B = 0, n = d.length / 4;
+    for (let j = 0; j < d.length; j += 4) { R += d[j]; G += d[j + 1]; B += d[j + 2]; }
+    out.push([R / n, G / n, B / n]);
+  }
+  return out;
+}
+$('#gsize').oninput = e => {
+  const cv = $('#shot'), m = Math.min(cv.width, cv.height), c = gs / 2;
+  const ns = m * e.target.value / 100; gx += c - ns / 2; gy += c - ns / 2; gs = ns; placeGrid();
+};
+(() => { // drag grid
+  const g = $('#grid'); let st = null;
+  g.onpointerdown = e => { g.setPointerCapture(e.pointerId); st = [e.clientX, e.clientY, gx, gy]; };
+  g.onpointermove = e => { if (!st) return; const k = $('#shot').width / $('#shot').clientWidth; gx = st[2] + (e.clientX - st[0]) * k; gy = st[3] + (e.clientY - st[1]) * k; placeGrid(); };
+  g.onpointerup = g.onpointercancel = () => st = null;
+})();
+addEventListener('resize', () => { if (img) placeGrid(); drawView(); });
+addEventListener('orientationchange', () => setTimeout(() => { if (img) placeGrid(); drawView(); }, 250));
+$('#useShot').onclick = () => {
+  S.samples[S.cur] = sampleGrid();
+  const cv = $('#shot'), m = Math.min(cv.width, cv.height);
+  try { S.photos[S.cur] = { url: cv.toDataURL('image/jpeg', .8), grid: { x: gx / cv.width, y: gy / cv.height, s: gs / m } }; } catch (e) { S.photos[S.cur] = null; }
+  for (let i = 0; i < 9; i++) S.manual[9 * S.cur + i] = false;
+  classify(); S.sol = []; S.states = []; save();
+  const next = SCAN_ORDER.find(f => !S.samples[f]);
+  if (next === undefined) { $('#adjust').classList.add('hidden'); go('check'); } else { S.cur = next; renderScan(); }
+};
+$('#demo').onclick = () => {
+  let s = SOLVED_FACELETS; for (let i = 0; i < 25; i++) s = applyMove(s, Math.random() * 18 | 0);
+  S.colors = s.slice(); S.manual.fill(true); S.samples.fill(null); S.photos.fill(null); S.display = STD.map(x => x.rgb); S.sol = []; S.states = [];
+  go('check');
+};
+$('#toCheck').onclick = () => go('check');
+
+// --- check UI ---
+function renderPalette() {
+  $('#palette').innerHTML = [0, 1, 2, 3, 4, 5].map(f => `<button data-f="${f}" class="${f === S.brush ? 'on' : ''}" style="background:${css(S.display[f])}" aria-label="Màu mặt ${FACE_VI[f]}"></button>`).join('');
+  document.querySelectorAll('#palette button').forEach(b => b.onclick = () => { S.brush = +b.dataset.f; renderPalette(); });
+}
+function renderNet() {
+  renderPalette();
+  const pos = { 0: [1, 0], 4: [0, 1], 2: [1, 1], 1: [2, 1], 5: [3, 1], 3: [1, 2] };
+  $('#net').innerHTML = [0, 4, 2, 1, 5, 3].map(f => `<div class="netface" style="grid-column:${pos[f][0] + 1};grid-row:${pos[f][1] + 1}">${
+    Array.from({ length: 9 }, (_, i) => { const idx = 9 * f + i, c = S.colors[idx];
+      return `<i data-i="${idx}" class="${i === 4 ? 'center' : ''} ${c < 0 ? 'unk' : ''}" data-l="${FACES[f]}" style="background:${c >= 0 ? css(S.display[c]) : ''}"></i>`; }).join('')
+  }</div>`).join('');
+  document.querySelectorAll('#net i:not(.center)').forEach(el => el.onclick = () => {
+    const i = +el.dataset.i; S.colors[i] = S.brush; S.manual[i] = true; S.sol = []; S.states = []; save(); renderNet();
+  });
+  const cnt = [0, 0, 0, 0, 0, 0]; S.colors.forEach(c => c >= 0 && cnt[c]++);
+  const off = cnt.map((n, f) => n !== 9 ? `<span class="sw" style="background:${css(S.display[f])}"></span> ${n}/9` : '').filter(Boolean);
+  $('#checkMsg').innerHTML = S.colors.includes(-1) ? `<div class="hint">Còn ${S.colors.filter(c => c < 0).length} ô chưa có màu.</div>`
+    : off.length ? `<div class="err">Số ô mỗi màu chưa đúng: ${off.join(' · ')}</div>` : `<div class="ok">Mỗi màu đủ 9 ô ✓</div>`;
+}
+$('#reset').onclick = () => {
+  S.colors = Array.from({ length: 54 }, (_, i) => i % 9 === 4 ? (i / 9 | 0) : -1); S.manual.fill(false); S.samples.fill(null);
+  S.display = STD.map(x => x.rgb); S.photos.fill(null); S.cur = 2; S.sol = []; S.states = []; save(); renderNet(); renderScan();
+};
+$('#solveBtn').onclick = () => {
+  $('#busy').classList.remove('hidden');
+  setTimeout(() => {
+    try {
+      S.sol = solveCube(S.colors, 1500);
+      S.states = [S.colors.slice()]; for (const m of S.sol) S.states.push(applyMove(S.states[S.states.length - 1], m));
+      S.k = 0; renderSolve(); go('solve');
+    } catch (e) { $('#checkMsg').innerHTML = `<div class="err">${typeof e === 'string' ? e : 'Lỗi: ' + e.message}</div>`; }
+    $('#busy').classList.add('hidden');
+  }, 30);
+};
+
+// --- solve UI ---
+function moveText(m) {
+  const f = m / 3 | 0, p = m % 3;
+  return `Xoay mặt <b>${FACE_SHORT[f]}</b> <span class="sw" style="background:${css(S.display[f])}"></span> ` +
+    (p === 0 ? '90° theo chiều kim đồng hồ' : p === 1 ? '180° (nửa vòng)' : '90° ngược chiều kim đồng hồ') + ' — nhìn thẳng vào mặt đó.';
+}
+function renderSolve() {
+  const n = S.sol.length, k = S.k;
+  $('#hold').innerHTML = `Cầm khối: tâm <span class="sw" style="background:${css(S.display[2])}"></span> hướng về bạn, tâm <span class="sw" style="background:${css(S.display[0])}"></span> ở trên.`;
+  $('#counter').textContent = n ? `Bước ${Math.min(k + 1, n)}/${n}` + (k >= n ? ' — đã giải xong 🎉' : '') : 'Khối đã được giải sẵn!';
+  if (k < n) { $('#mv').textContent = MOVE_NAMES[S.sol[k]]; $('#mvText').innerHTML = moveText(S.sol[k]); }
+  else { $('#mv').textContent = '✓'; $('#mvText').innerHTML = n ? 'Hoàn thành! Mỗi mặt đã cùng một màu.' : ''; }
+  $('#chips').innerHTML = S.sol.map((m, i) => `<button data-i="${i}" class="${i < k ? 'done' : i === k ? 'cur' : ''}">${MOVE_NAMES[m]}</button>`).join('');
+  document.querySelectorAll('#chips button').forEach(b => b.onclick = () => { stop(); S.k = +b.dataset.i; anim = null; renderSolve(); drawView(); });
+  $('#prev1').disabled = $('#first').disabled = k === 0;
+  $('#next1').disabled = $('#last').disabled = k >= n;
+  drawView();
+}
+let anim = null, playing = null;
+function step(dir) {
+  if (anim) return false;
+  const n = S.sol.length;
+  if (dir > 0 && S.k >= n || dir < 0 && S.k <= 0) return false;
+  const m = dir > 0 ? S.sol[S.k] : inverseMove(S.sol[S.k - 1]);
+  const base = S.states[S.k], t0 = performance.now(), dur = 420;
+  anim = { m, base, t: 0 };
+  const tick = now => {
+    anim.t = Math.min(1, (now - t0) / dur); drawView();
+    if (anim.t < 1) requestAnimationFrame(tick);
+    else { anim = null; S.k += dir; renderSolve(); }
+  };
+  requestAnimationFrame(tick);
+  return true;
+}
+function stop() { clearInterval(playing); playing = null; $('#play').textContent = '▶'; }
+$('#next1').onclick = () => { stop(); step(1); };
+$('#prev1').onclick = () => { stop(); step(-1); };
+$('#first').onclick = () => { stop(); anim = null; S.k = 0; renderSolve(); };
+$('#last').onclick = () => { stop(); anim = null; S.k = S.sol.length; renderSolve(); };
+$('#play').onclick = () => {
+  if (playing) return stop();
+  if (S.k >= S.sol.length) { S.k = 0; renderSolve(); }
+  $('#play').textContent = '⏸';
+  playing = setInterval(() => { if (!anim && !step(1)) stop(); }, 900);
+};
+addEventListener('keydown', e => {
+  if ($('#s-solve').classList.contains('hidden')) return;
+  if (e.key === 'ArrowRight') $('#next1').click();
+  if (e.key === 'ArrowLeft') $('#prev1').click();
+});
+
+// --- 3D canvas renderer (painter's algorithm, per-cubie sort) ---
+const view = { yaw: -0.6, pitch: 0.5 };
+$('#flipView').onclick = () => { view.yaw += Math.PI; drawView(); };
+(() => {
+  const c = $('#view'); let st = null;
+  c.onpointerdown = e => { c.setPointerCapture(e.pointerId); st = [e.clientX, e.clientY, view.yaw, view.pitch]; };
+  c.onpointermove = e => { if (!st) return; view.yaw = st[2] + (e.clientX - st[0]) * .01; view.pitch = Math.max(-1.4, Math.min(1.4, st[3] + (e.clientY - st[1]) * .01)); drawView(); };
+  c.onpointerup = c.onpointercancel = () => st = null;
+})();
+function rotA(v, axis, a) {
+  const c = Math.cos(a), s = Math.sin(a), [x, y, z] = v;
+  if (axis === 0) return [x, y * c - z * s, y * s + z * c];
+  if (axis === 1) return [x * c + z * s, y, -x * s + z * c];
+  return [x * c - y * s, x * s + y * c, z];
+}
+const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const tangents = n => { const u = n[1] ? [1, 0, 0] : [0, 1, 0]; return [u, [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]]; };
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+function drawView() {
+  const cv = $('#view'); if (!cv.clientWidth || !S.states.length) return;
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth * dpr; cv.width = cv.height = W;
+  const ctx = cv.getContext('2d'), st = anim ? anim.base : S.states[S.k], D = 10, sc = W * .2;
+  const toView = v => rotA(rotA(v, 1, view.yaw), 0, view.pitch);
+  const proj = v => { const k = D / (D - v[2]); return [W / 2 + v[0] * sc * k, W / 2 - v[1] * sc * k]; };
+  let ax = -1, layer = 0, ang = 0;
+  if (anim) { [ax, layer] = MOVE_AXIS[anim.m / 3 | 0]; const e = anim.t < .5 ? 2 * anim.t * anim.t : 1 - (-2 * anim.t + 2) ** 2 / 2; ang = moveQuarter(anim.m) * Math.PI / 2 * e; }
+  const cubies = [];
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+    if (!x && !y && !z) continue;
+    const p = [x, y, z], mv = anim && p[ax] === layer;
+    const T = v => toView(mv ? rotA(v, ax, ang) : v);
+    const faces = [];
+    for (const n of DIRS) {
+      const si = STICKER_INDEX.get(skey(p, n));
+      const cen = add(p, n, .5), [u, w] = tangents(n);
+      const nv = T(n), cw = T(cen);
+      if (nv[0] * -cw[0] + nv[1] * -cw[1] + nv[2] * (D - cw[2]) <= 0) continue; // back-face cull
+      const quad = s => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => proj(T(add(add(cen, u, a * s), w, b * s))));
+      faces.push({ base: quad(.5), st: si !== undefined ? quad(.43) : null, col: si !== undefined ? st[si] : -1 });
+    }
+    cubies.push({ z: T(p)[2], faces });
+  }
+  cubies.sort((a, b) => a.z - b.z);
+  const poly = (pts, fill) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+  for (const c of cubies) for (const f of c.faces) {
+    poly(f.base, '#141414');
+    if (f.st) poly(f.st, f.col >= 0 ? css(S.display[f.col]) : '#666');
+  }
+  // arrow for the next move
+  $('#hiddenHint').classList.add('hidden');
+  if (!anim && S.k < S.sol.length) drawArrow(ctx, S.sol[S.k], toView, proj, D, W);
+}
+function drawArrow(ctx, m, toView, proj, D, W) {
+  const f = m / 3 | 0, p = m % 3, [ax, layer] = MOVE_AXIS[f];
+  const n = [0, 0, 0]; n[ax] = layer;
+  const [u, v] = tangents(n), c = add([0, 0, 0], n, 1.62), r = 1.05;
+  const nv = toView(n), cv = toView(c), visible = nv[0] * -cv[0] + nv[1] * -cv[1] + nv[2] * (D - cv[2]) > 0;
+  const dir = p === 2 ? 1 : -1, sweep = (p === 1 ? 1.75 : 1.4) * Math.PI, a0 = Math.PI * .65;
+  const pts = []; for (let i = 0; i <= 40; i++) { const a = a0 + dir * sweep * i / 40; pts.push(proj(toView(add(add(c, u, r * Math.cos(a)), v, r * Math.sin(a))))); }
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = visible ? 1 : .7; if (!visible) ctx.setLineDash([W * .015, W * .015]);
+  for (const [lw, col] of [[W * .03, 'rgba(0,0,0,.55)'], [W * .016, '#ffffff']]) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  const [a, b] = [pts[pts.length - 3], pts[pts.length - 1]], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), L = W * .055;
+  ctx.beginPath(); ctx.moveTo(b[0] + Math.cos(ang) * L * .6, b[1] + Math.sin(ang) * L * .6);
+  ctx.lineTo(b[0] + Math.cos(ang + 2.3) * L, b[1] + Math.sin(ang + 2.3) * L); ctx.lineTo(b[0] + Math.cos(ang - 2.3) * L, b[1] + Math.sin(ang - 2.3) * L); ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = W * .006; ctx.fill(); ctx.stroke();
+  if (p === 1) { const q = pts[20]; ctx.font = `800 ${W * .06}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = W * .012; ctx.strokeText('×2', q[0], q[1]); ctx.fillText('×2', q[0], q[1]); }
+  ctx.restore();
+  $('#hiddenHint').classList.toggle('hidden', visible);
+}
+const FACE_VIEW = [[-.6, .5], [-.6, .5], [-.6, .5], [-.6, -.5], [.6, .5], [-.6 + Math.PI, .5]];
+$('#showFace').onclick = () => { const f = S.sol[S.k] / 3 | 0; [view.yaw, view.pitch] = FACE_VIEW[f]; drawView(); };
+
+const _step = restore();
+renderScan();
+if (_step === 'check' || _step === 'solve') go('check');
+// prebuild solver tables while the user scans
+setTimeout(() => { try { initSolver(); } catch (e) {} }, 400);
+</script>
+</body>
+</html>
